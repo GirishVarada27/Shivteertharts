@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Env files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Build output
+dist/
+build/
+client/dist/
+server/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vite
+.vite/
+*.tsbuildinfo
+
+# Local reference material (flyers, mockups) — not app assets
+.reference-images/
+/1.jpeg
+/2.jpeg
+/landing.jpeg
+/logo.jpeg

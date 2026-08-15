@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand palette, extracted from the Shivteerth Art flyer/logo reference */
+  --color-brand-teal: #0d3b3e;
+  --color-brand-teal-dark: #082627;
+  --color-brand-navy: #15132a;
+  --color-brand-gold: #d4af37;
+  --color-brand-gold-light: #f0d78c;
+  --color-brand-gold-dark: #a8842a;
+  --color-brand-magenta: #d6339a;
+  --color-brand-magenta-deep: #a3266b;
+  --color-brand-purple: #7c3aed;
+  --color-brand-orange: #f2994a;
+  --color-brand-cream: #faf3e8;
+  --color-brand-ink: #1a2744;
+
+  --font-display: "Playfair Display", ui-serif, Georgia, serif;
+  --font-script: "Alex Brush", cursive;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}

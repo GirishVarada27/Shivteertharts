@@ -1,0 +1,78 @@
+services:
+  - type: web
+    name: shivteerth-art
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Neon is external to Render, so this can't be a `fromDatabase` link —
+      # paste the Neon connection string (with ?sslmode=require) by hand.
+      - key: DATABASE_URL
+        sync: false
+      # Render generates a random value for these on first deploy; no need
+      # to come up with one yourself.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BOARDING_SECRET
+        generateValue: true
+      # Left unset on purpose — auth.ts and index.ts both fall back to
+      # Render's own RENDER_EXTERNAL_URL (auto-injected on every web
+      # service) when these aren't set, which is exactly this service's
+      # own URL in the single-service topology. Only fill these in if you
+      # ever split client/server into two services or use a custom domain.
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_PHONE
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
+      # Must match the CRON_SECRET set below on the boarding-reminders cron
+      # job — Blueprint can't share a hand-entered secret across two
+      # resources automatically, so set the same value on both in the
+      # dashboard.
+      - key: CRON_SECRET
+        sync: false
+
+  - type: cron
+    name: shivteerth-art-boarding-reminders
+    runtime: node
+    plan: free
+    region: singapore
+    schedule: "*/5 * * * *"
+    buildCommand: "true"
+    startCommand: curl -sf -H "X-Cron-Secret: $CRON_SECRET" "https://$SERVER_HOST/api/internal/send-boarding-reminders"
+    envVars:
+      - key: SERVER_HOST
+        fromService:
+          type: web
+          name: shivteerth-art
+          property: host
+      # Must be set to the exact same value as the web service's
+      # CRON_SECRET above, by hand, in the Render dashboard.
+      - key: CRON_SECRET
+        sync: false
