@@ -532,7 +532,12 @@ defining two resources:
   section](#now-boarding-reminder-cron-job) above). Its `SERVER_HOST` env
   var is resolved automatically from the web service via `fromService`
   (`property: host`) rather than hardcoded, so it can't drift if the web
-  service's URL ever changes.
+  service's URL ever changes. **Optional, and not free**: Render has no free
+  tier for cron jobs (a $1/month minimum applies even on the cheapest plan,
+  billed per-second of actual runtime) — the web service itself stays on
+  the free plan regardless. Skip this resource entirely if you don't need
+  automated boarding reminders yet; boarding passes and manual check-in
+  still work without it.
 
 **Why CORS/cookies "just work" in production**: since it's one service, the
 browser's requests to `/api/*` are same-origin — no `Access-Control-*`
@@ -584,6 +589,21 @@ or split this back into two services.
 7. **Verify**: `https://<your-service>.onrender.com/api/health` returns
    `{"status":"ok"}`, the landing page loads at `/`, and admin login works
    with the seeded account.
+
+**A real deploy failure found doing this for real, fixed before it shipped**:
+the first build failed with TypeScript errors like `Could not find a
+declaration file for module 'react'` even though `@types/react` is a real
+`client/package.json` devDependency. Cause: `NODE_ENV=production` is set on
+the service (needed at runtime, for the static-serving branch in
+`index.ts`), but Render's build step runs in that same environment — and
+`npm install` treats `NODE_ENV=production` as a signal to skip
+devDependencies, which is exactly where `typescript`/`vite`/`@types/react`
+live. The build itself needs those. Fixed by making `buildCommand` install
+with `--include=dev` explicitly rather than relying on `npm run
+install:all` (which can't take that flag partway through a `&&` chain) —
+see the actual command in `render.yaml`. Worth knowing if you ever change
+the build command by hand in the dashboard instead of through the
+Blueprint.
 
 Note the free plan's cron and web services both spin down on idle / run on
 a shared schedule — fine for demoing, but worth upgrading before this is a

@@ -4,7 +4,12 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm run install:all && npm run build
+    # --include=dev, spelled out explicitly rather than via `npm run
+    # install:all`: NODE_ENV=production (set below, needed at runtime) also
+    # makes `npm install` skip devDependencies during the BUILD step, which
+    # breaks the build itself — client's tsc/vite and server's tsc are both
+    # devDependencies. Found by an actual failed deploy, not by inspection.
+    buildCommand: npm install --include=dev --prefix client && npm install --include=dev --prefix server && npm run build --prefix client && npm run build --prefix server
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -58,14 +63,22 @@ services:
       - key: CRON_SECRET
         sync: false
 
+  # Optional — not deployed by default. Render has no free tier for cron
+  # jobs (min. $1/month, billed per-second of runtime, even on the cheapest
+  # "starter" plan); "free" is not a valid plan for this resource type and
+  # fails Blueprint validation. Uncomment / re-add once you want automated
+  # boarding reminders — until then, /api/internal/send-boarding-reminders
+  # just never gets called and boarding passes/manual check-in still work.
   - type: cron
     name: shivteerth-art-boarding-reminders
     runtime: node
-    plan: free
+    plan: starter
     region: singapore
     schedule: "*/5 * * * *"
     buildCommand: "true"
-    startCommand: curl -sf -H "X-Cron-Secret: $CRON_SECRET" "https://$SERVER_HOST/api/internal/send-boarding-reminders"
+    startCommand: >-
+      curl -sf -H "X-Cron-Secret: $CRON_SECRET"
+      "https://$SERVER_HOST/api/internal/send-boarding-reminders"
     envVars:
       - key: SERVER_HOST
         fromService:
